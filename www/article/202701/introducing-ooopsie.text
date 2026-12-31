@@ -13,9 +13,9 @@ compilers, [emulation](https://bbc.xania.org/) and simulation, and reverse engin
 [how out-of-order CPUs work](/201602/bpu-part-one). It's always been a dream, and I had vague plans to
 look into it when I retired.
 
-[^real]: As real as I can get it, anyway: it's based on measurements where possible, and educated guesses where not. Tools like [uiCA](https://uica.uops.info/) are great at predicting how fast a loop will run, but I wanted to see the whole thing: caches, branch mispredictions and all.
-
 [^later]: Apparently the podcast episode I'll appear on will be out in February.
+
+[^real]: As real as I can get it, anyway: it's based on measurements where possible, and educated guesses where not. Tools like [uiCA](https://uica.uops.info/) are great at predicting how fast a loop will run, but I wanted to see the whole thing: caches, branch mispredictions and all.
 
 Then on Christmas Eve I was preparing for a live session I was doing on Christmas morning, and thought: well, with AI maybe I
 don't have to wait.
