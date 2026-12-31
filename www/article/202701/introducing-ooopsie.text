@@ -7,7 +7,7 @@ Label: Blog, Coding, Microarchitecture, AI
 <p class="ai-disclaimer">Written with LLM assistance.<br/>Details at end.</p>
 
 A few months back I was interviewed by JetBrains[^later] and one of the questions I was asked was
-something like, what would I do if I had lots of spare time. My answer:
+something like "what would you do if you had lots of spare time?" My answer:
 I've always wanted a way to watch a "real"[^real] CPU run code out of order. It's the culmination of all my hobbies[^work]: [Compiler Explorer](https://godbolt.org/) and
 compilers, [emulation](https://bbc.xania.org/) and simulation, and reverse engineering
 [how out-of-order CPUs work](/201602/bpu-part-one). It's always been a dream, and I had vague plans to
