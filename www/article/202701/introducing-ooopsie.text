@@ -1,26 +1,33 @@
 Introducing OoOpsie
 Date: 2027-01-01 10:00:00 America/Chicago
 Status: Draft
-Summary: Watching a CPU run code out of order, one cycle at a time, in a browser
+Summary: In which my retirement project, an out-of-order CPU visualiser, turns up early
 Label: Blog, Coding, Microarchitecture, AI
 
 <p class="ai-disclaimer">Written with LLM assistance.<br/>Details at end.</p>
 
-I've always wanted a way to watch a CPU run code out of order. I'm on record saying so in a few conference
-Q&As and interviews. It's the culmination of all my hobbies[^work]: [Compiler Explorer](https://godbolt.org/) and
+A few months back I was interviewed by JetBrains[^later] and one of the questions I was asked was
+something like, what would I do if I had lots of spare time. My answer:
+I've always wanted a way to watch a "real"[^real] CPU run code out of order. It's the culmination of all my hobbies[^work]: [Compiler Explorer](https://godbolt.org/) and
 compilers, [emulation](https://bbc.xania.org/) and simulation, and reverse engineering
-[how out-of-order CPUs work](/201602/bpu-part-one). My plan was to wait until I retired, when I'd have the time to write it.
+[how out-of-order CPUs work](/201602/bpu-part-one). It's always been a dream, and I had vague plans to
+look into it when I retired.
+
+[^real]: As real as I can get it, anyway: it's based on measurements where possible, and educated guesses where not. Tools like [uiCA](https://uica.uops.info/) are great at predicting how fast a loop will run, but I wanted to see the whole thing: caches, branch mispredictions and all.
+
+[^later]: Apparently the podcast episode I'll appear on will be out in February.
 
 Then on Christmas Eve I was preparing for a live session I was doing on Christmas morning, and thought: well, with AI maybe I
 don't have to wait.
 
-[^work]: Worrying about performance is also what I do in my [day job](https://www.hudsonrivertrading.com/), so there's a bit of that in there too. I borrowed some hardware briefly from work as well, thanks!
+[^work]: Worrying about performance is also what I do in my [day job](https://www.hudsonrivertrading.com/), so a bit of that crept in too. I borrowed some hardware briefly from work as well, thanks!
 
 So here's [OoOpsie](https://ooopsie.dev), the **O**ut-**o**f-**O**rder **P**ipeline **S**imulator and
-**I**nteractive **E**xplorer[^caps]. It runs a program on a simulated CPU, in your browser, and you can step through it one
+**I**nteractive **E**xplorer[^caps]. It runs a program on a simulated CPU, in your browser[^server], and you can step through it one
 clock cycle at a time.
 
 [^caps]: That's a big O, a little o, and another big O. The URL is all lower case, thankfully.
+[^server]: No server in this case, everything is built as wasm (though if you write your own code, that does get sent to Compiler Explorer to be compiled). I've had enough headaches recently with [break-ins at Compiler Explorer](https://www.patreon.com/posts/178783593), and it's refreshing to think the simulator itself runs on your own hardware, locally, not on mine!
 
 <p class="picture">
 <a href="/202701/wrong-path.png">
@@ -32,42 +39,41 @@ clock cycle at a time.
 
 ### What it shows
 
-Modern CPUs don't run your program in the order you wrote it. They fetch a whole bunch of instructions, work out which ones
+You probably know this, but modern CPUs don't run your program in the order you wrote it. They fetch a whole bunch of instructions, work out which ones
 are ready to go, and run those first. When they get to a branch they [predict](/201602/bpu-part-two) which way it'll go and carry on fetching from
-there; if the prediction was wrong then everything after the branch gets thrown away, and they start again from the right place.
+there; if the prediction was wrong then everything after the branch gets thrown away, and they start again from the right place. They have sophisticated caches that try to hide the latency of memory, and predict memory accesses too.
 
 You can see all of that happening: instructions being fetched, sitting in the scheduler waiting for their inputs,
-overtaking each other, and then retiring in the original order. There are guided tours of the built-in programs, and you can write your own
+overtaking each other, and then retiring in the original order. The built-in programs come with guided tours, and you can write your own
 code too -- it's sent off to Compiler Explorer to be compiled.
 
 Instructions on the wrong path really do execute. They compute values and pull lines into [the cache](https://www.youtube.com/watch?v=SAk-6gVkio0) before they get thrown
 away, and that's enough for [Spectre](https://ooopsie.dev/#program=spectre-v1&core=skylake) to work without any special code for it in the simulator[^spectre].
 
-[^spectre]: [Meltdown](https://ooopsie.dev/#program=meltdown&core=skylake) works too, on Skylake and older Intel cores. We've made the newer ones immune, though for some of them that's what we've read and not something we've tested. The kernel it steals from is a pretend one.
+[^spectre]: [Meltdown](https://ooopsie.dev/#program=meltdown&core=skylake) works too, on Skylake and older Intel cores. The newer ones are immune, though for some of them that's an educated guess. The kernel it "steals" data from is a pretend one.
 
 ### The CPUs
 
-There are 29 to choose from at the moment[^count]. The first was a made-up "toy" core[^lake] that's a bit easier to follow, and there are now
+You can pick from 29 at the moment[^count]. The first was a "toy" core[^lake] that's a bit easier to follow, and since then it's gained
 Intel cores from the [8086](https://ooopsie.dev/#program=sum-array&core=8086)[^microcode] to Granite Rapids, AMD's Zen 2 to [Zen 5](https://chipsandcheese.com/p/amds-ryzen-9950x-zen-5-on-desktop), a couple of Arm [Neoverses](https://chipsandcheese.com/p/deep-diving-neoverse-n1), a [RISC-V](https://boom-core.org/), and a [DEC Alpha](https://www.eecg.utoronto.ca/~moshovos/ACA05/read/apha21264.pdf).
-There's also the [IBM 360/91](https://ooopsie.dev/#program=overtaking&core=360-91), whose floating point unit is where [Tomasulo's algorithm](https://en.wikipedia.org/wiki/Tomasulo%27s_algorithm) comes from[^tomasulo].
+The oldest is the [IBM 360/91](https://ooopsie.dev/#program=overtaking&core=360-91) from 1967, whose floating point unit is where [Tomasulo's algorithm](https://en.wikipedia.org/wiki/Tomasulo%27s_algorithm) comes from[^tomasulo]. Being able to just tell an LLM "hey can you add _some new cpu_ please" and have it appear within a few hours is mind-blowing, honestly.
 
-[^count]: Two of them never existed: the toy one, and an [out-of-order 6502](https://ooopsie.dev/#program=sum-array&core=65ooo2). There's a [normal 6502](https://ooopsie.dev/#program=sum-array&core=6502) too, of course.
+[^count]: Two of them never existed: the toy one, and an [out-of-order 6502](https://ooopsie.dev/#program=sum-array&core=65ooo2). I had to have a [normal 6502](https://ooopsie.dev/#program=sum-array&core=6502) too, of course.
 
 [^lake]: It's called [Puddle Lake](https://ooopsie.dev/#program=branchy&core=toy) on the site. Intel had already used all [the](https://chipsandcheese.com/p/skylake-intels-longest-serving-architecture) [bigger](https://www.7-cpu.com/cpu/Ice_Lake.html) [lakes](https://chipsandcheese.com/2021/12/02/popping-the-hood-on-golden-cove/).
 
-[^microcode]: This one runs the original chip's [actual microcode](https://www.righto.com/2022/11/how-8086-processors-microcode-engine.html), which Andrew Jenner read from [Ken Shirriff](https://www.righto.com/)'s photographs of a real one. Completely over the top, obviously.
+[^microcode]: This one runs the original chip's [actual microcode](https://www.righto.com/2022/11/how-8086-processors-microcode-engine.html), which Andrew Jenner read from [Ken Shirriff](https://www.righto.com/)'s photographs of a real one.
 
-[^tomasulo]: Robert Tomasulo's [paper](https://bitsavers.org/pdf/ibm/IBM_Journal_of_Research_and_Development/111/tomasulo.pdf) came out in 1967. The [6502](http://www.visual6502.org/) turned up eight years later and took no notice whatsoever.
+[^tomasulo]: Robert Tomasulo's [paper](https://bitsavers.org/pdf/ibm/IBM_Journal_of_Research_and_Development/111/tomasulo.pdf) came out the same year.
 
-There are some consoles in there as well. I used to [work in games](/201002/developing-swat-gst-introduction), and one of the example programs is the vertex loop from
-[Red Dog](https://en.wikipedia.org/wiki/Red_Dog:_Superior_Firepower), a Dreamcast game I worked on that came out in 2000. In [the comments](https://github.com/mattgodbolt/reddog) I'd written down which cycle I thought each
-instruction would run on ("7 hooray!"[^divide]), and they add up to 32 cycles per vertex. [OoOpsie makes it 33](https://ooopsie.dev/#program=red-dog&core=sh4)[^cycle],
-so 24-year-old me wasn't as wrong as I thought he'd be! Though the comments do also promise "no more nasty cache misses in this renderer, baby", and there are
-still some nasty cache misses...
+It does a few consoles as well. I used to [work in games](/201002/developing-swat-gst-introduction), and one of the example programs is the vertex loop from
+[Red Dog](https://en.wikipedia.org/wiki/Red_Dog:_Superior_Firepower), a Dreamcast game I worked on that came out in 2000. In [the comments](https://github.com/mattgodbolt/reddog/blob/HEAD/dreamcast/reddog/game/render/striprender.src) I'd written down which cycle I thought each
+instruction would run on ("7 hooray!"[^comments]), and they add up to 32 cycles per vertex. [OoOpsie makes it 33](https://ooopsie.dev/#program=red-dog&core=sh4)[^cycle],
+so 24-year-old me wasn't as wrong as I thought he'd be!
 
-[^divide]: There's also "12...yes 12!" for the divide. It sounds like I was having a lovely time.
+[^comments]: The rest of the comments are no more professional: "SQ blast that badger", "pop the weazel" and "Decrementationismalistically loop counterissimo", which is me subtracting one. My comments have matured as I have, thankfully.
 
-[^cycle]: The [manual](https://www.renesas.com/en/document/mas/sh-4-software-manual) contradicts itself about the odd cycle: its tables say you have to wait three cycles between loading a value and using it in a matrix multiply, but the text suggests two. With two, we get 32. I'd need to dig out a Dreamcast to find out which is right.
+[^cycle]: The [manual](https://www.renesas.com/en/document/mas/sh-4-software-manual) contradicts itself about the odd cycle: its tables say you have to wait three cycles between loading a value and using it in a matrix multiply, but the text suggests two. With two, we get 32. I do have a Dreamcast to try it on, just not with me, so finding out which is right will have to wait until later in the new year.
 
 <p class="picture">
 <a href="/202701/red-dog.png">
@@ -77,30 +83,30 @@ still some nasty cache misses...
 <br/>Red Dog's vertex loop on the Dreamcast's SH-4, which can run two instructions at once.
 </p>
 
-### How accurate it is
+### How accurate is it?
 
 The programs really run, and on nearly all the out-of-order cores each instruction's result is checked against a much simpler interpreter as it retires. The timing is
 harder, as the manufacturers don't publish much of what you'd need to know. For ten of the Intel and AMD cores we measured the
-instructions ourselves on real machines, a few of them rented from [AWS](https://aws.amazon.com/ec2/). The [BHive](https://github.com/ithemal/bhive) project has published timings of
+instructions ourselves[^we] on real machines, a few of them rented from [AWS](https://aws.amazon.com/ec2/). The [BHive](https://github.com/ithemal/bhive) project has published timings of
 lots of short blocks of code on a real Skylake, and we're within 10% of theirs for 89% of the 5,000 we tried.
 
 That's all short snippets, though: none of the cores have been compared with real hardware on whole programs yet, and several of the older
 ones are pretty approximate. The "What's real" page on the site says what we know about each one.
 
+[^we]: "We" here is me and Claude, and not the Compiler Explorer team as it usually is on this blog. More on that below.
+
 We've leant heavily on people who've spent years working out what's inside these chips and publishing it. [Agner
-Fog](https://www.agner.org/optimize/) kindly let us use numbers from the instruction tables, and there's a long list of everyone else in the site's credits.
+Fog](https://www.agner.org/optimize/) kindly let us use numbers from the instruction tables, and everyone else is in the site's credits (it's a long list).
 
 ### Who wrote it
 
-[Claude](https://claude.ai) did: all the code, and nearly all the words on the site. I decided what it should be, ran tests on my own
-machines to see if it matched, and argued about how it should work.
+[Claude](https://claude.ai) did: all the code, and nearly all the words on the site, with considerable guidance from me to try and get it sounding a little less...LLMey. I decided what the code should do, how it should look, what approaches to take, how to make it modular, advised on testing, ran tests on my own
+machines to see if it matched, and argued about how it should all fit together.
 
 On the first day, for example, there was a caption that said "Fetch starts in cycle 29". I asked why, and Claude said the caption was badly worded and
 it'd get it reworded. It wasn't a caption problem, though! Fetch starts at cycle 0, and then there's a *LOOOOONG* wait
 while the first instructions come from memory. The simulator had that right, but the display didn't show any fetching
-until cycle 29[^29].
-
-[^29]: No relation to the [29](https://en.wikipedia.org/wiki/29_%28number%29) CPUs.
+until cycle 29. LLMs are powerful tools, but like any tool they need to be used carefully and advisedly. I can't imagine I caught all of the issues, so I'm hoping now it's public, I can crowdsource any fixes.
 
 I have very mixed feelings about all this. I would never have had the time to make it without Claude, but it doesn't feel like it's "mine".
 I'm thinking of myself as the [executive producer](https://en.wikipedia.org/wiki/Executive_producer), I suppose. I do take responsibility for it though, so if you find something wrong please tell me at
@@ -108,14 +114,11 @@ I'm thinking of myself as the [executive producer](https://en.wikipedia.org/wiki
 
 ### Having a go
 
-It's at [ooopsie.dev](https://ooopsie.dev), and it runs in your browser. It works on a phone, but it's quite a lot better on a big screen.
+It's at [ooopsie.dev](https://ooopsie.dev), and it runs in your browser. It works on a phone, but it's quite a lot better on a big screen. One day I'll make a website that works on a phone screen but I'm pretty rubbish at it, it seems.
 The "Show me around" button is the place to start.
 
 Let me know what you think on [Bluesky](https://bsky.app/profile/matt.godbolt.org) or [Mastodon](https://hachyderm.io/@mattgodbolt)!
 
 ### Disclaimer
 
-This article was written with [LLM assistance](/202505/ai-and-compiler-explorer): Claude interviewed me, wrote a draft from my answers and from things I'd said while we were building OoOpsie, and
-checked it against my older posts[^blame]. **[MATT: change this to match what you end up doing.]**
-
-[^blame]: I also asked it for lots of silly footnotes, so now you know who to blame.
+This article was written with [LLM assistance](/202505/ai-and-compiler-explorer): Claude interviewed me, wrote a draft from my answers and from things I'd said while we were building OoOpsie, and then I went in and hacked it around to fit what I wanted to say.
